@@ -3567,14 +3567,6 @@
 </div>
 
 <section class="files-pane" data-pane="files" hidden>
-  <div class="files-gate" id="filesGate" hidden style="max-width:420px;margin:60px auto;padding:28px 26px;border:1px solid var(--brand-muted);border-radius:12px;background:var(--card,#fff);">
-    <div style="font-size:17px;font-weight:600;margin-bottom:6px;">Files tab is locked</div>
-    <div style="font-size:13px;color:var(--brand-muted,#667);margin-bottom:16px;">Enter the password to view and manage files.</div>
-    <label for="filesGateInput" style="display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--brand-muted,#667);margin-bottom:6px;">Password</label>
-    <input type="password" id="filesGateInput" autocomplete="off" style="width:100%;padding:10px 12px;border:1px solid var(--brand-muted);border-radius:8px;font-size:14px;box-sizing:border-box;">
-    <div id="filesGateError" hidden style="color:#c0392b;font-size:13px;margin-top:8px;">Incorrect password.</div>
-    <button type="button" id="filesGateSubmit" class="data-btn primary" style="margin-top:14px;width:100%;">Unlock</button>
-  </div>
   <div class="files-wrap">
     <header class="files-header">
       <div class="files-title">Files</div>
@@ -7433,56 +7425,25 @@
   // Session flag: once the Files password is entered correctly, don't re-ask
   // for the rest of this page session.
   let filesUnlocked = !IS_HOSTED; // local authoring is always unlocked
-  const FILES_PASSWORD = 'ThriveAMZ';
-  // Convenience lock only. This is NOT real security: the value is visible
-  // in the page source and offers no protection against a technical user.
-  // It only discourages casual access on a client-facing dashboard. The gate
-  // is rendered in-page (not window.prompt) so it works with automation and
-  // keyboard entry.
-  function showFilesGate() {
-    const pane = document.querySelector('[data-pane="files"]');
-    const gate = document.getElementById('filesGate');
-    const wrap = pane ? pane.querySelector('.files-wrap') : null;
-    if (gate) gate.hidden = false;
-    if (wrap) wrap.hidden = true;
-    const input = document.getElementById('filesGateInput');
-    if (input) { input.value = ''; setTimeout(() => input.focus(), 30); }
-    const err = document.getElementById('filesGateError');
-    if (err) err.hidden = true;
-  }
-  function tryUnlockFiles() {
-    const input = document.getElementById('filesGateInput');
-    const err = document.getElementById('filesGateError');
-    if (!input) return;
-    if (input.value === FILES_PASSWORD) {
-      filesUnlocked = true;
-      const gate = document.getElementById('filesGate');
-      const pane = document.querySelector('[data-pane="files"]');
-      const wrap = pane ? pane.querySelector('.files-wrap') : null;
-      if (gate) gate.hidden = true;
-      if (wrap) wrap.hidden = false;
-    } else if (err) {
-      err.hidden = false;
-    }
-  }
   function setActiveTab(tab) {
+    if (tab === 'files' && !filesUnlocked) {
+      // Convenience lock only. This is NOT real security: the value is visible
+      // in the page source and offers no protection against a technical user.
+      // It only discourages casual access on a client-facing dashboard.
+      const entry = window.prompt('Enter the password to view the Files tab:');
+      if (entry === null) return;            // cancelled — stay on current tab
+      if (entry !== 'ThriveAMZ') {
+        window.alert('Incorrect password.');
+        return;
+      }
+      filesUnlocked = true;
+    }
     document.querySelectorAll('.tab-btn').forEach(b => {
       b.classList.toggle('on', b.dataset.tab === tab);
     });
     document.querySelectorAll('[data-pane]').forEach(p => {
       p.hidden = p.dataset.pane !== tab;
     });
-    if (tab === 'files') {
-      if (filesUnlocked) {
-        const gate = document.getElementById('filesGate');
-        const pane = document.querySelector('[data-pane="files"]');
-        const wrap = pane ? pane.querySelector('.files-wrap') : null;
-        if (gate) gate.hidden = true;
-        if (wrap) wrap.hidden = false;
-      } else {
-        showFilesGate();
-      }
-    }
   }
 
   function setActiveSubtab(sub) {
@@ -7835,10 +7796,6 @@
     document.querySelectorAll('.subtab-btn').forEach(b => {
       b.addEventListener('click', () => setActiveSubtab(b.dataset.subtab));
     });
-    const gateSubmit = document.getElementById('filesGateSubmit');
-    if (gateSubmit) gateSubmit.addEventListener('click', tryUnlockFiles);
-    const gateInput = document.getElementById('filesGateInput');
-    if (gateInput) gateInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tryUnlockFiles(); } });
     const wbulk = document.getElementById('uploadWeeklyBulk');
     if (wbulk) wbulk.addEventListener('change', onWeeklyBulkChange);
     const mbulk = document.getElementById('uploadMonthlyBulk');
